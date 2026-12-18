@@ -59,7 +59,7 @@ c_{i,\,tech} =
 \end{cases}
 $$
 
-where \(Q_i\) is the required throughput at POI \(i\). The capacity objective is then the number of POIs assigned a technology that satisfies their demand:
+where \(Q_i\) is the required throughput at POI \(i\) and \(\mathtt{max\_throughput}_{tech}\) is the technology's maximum throughput, set in its model parameters (e.g. `fiber_max_mbps`; see the [Models](models.md) section). The capacity objective is then the number of POIs assigned a technology that satisfies their demand:
 
 $$
 f_{\text{capacity}} = \sum_{i}\sum_{tech} c_{i,\,tech} \, X_{i,\,tech}

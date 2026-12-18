@@ -18,15 +18,13 @@ _Figure: Population buffers used to estimate the number of users around points o
 
 **Total throughput demand** is estimated as:
 
-$$T = \text{clip}\left(d_{\text{user}} \times N_{\text{users}},\ T_{\text{min}},\ T_{\text{max}}\right)$$
+$$T = \max\left(d_{\text{user}} \times N_{\text{users}},\ T_{\text{min}}\right)$$
 
-where \(d_{\text{user}}\) is the per-user demand in Mbps, and the estimate is constrained between a floor \(T_{\text{min}}\) and a ceiling \(T_{\text{max}}\).
+where \(d_{\text{user}}\) is the per-user demand in Mbps, and \(T_{\text{min}}\) is a floor.
 
-The floor \(T_{\text{min}}\) (20 Mbps) ensures that every POI is assigned a minimum viable level of demand, even where the surrounding population is very sparse or absent. The ceiling \(T_{\text{max}}\) avoids unrealistically high estimates and is defined as the highest throughput achievable across any of the supported technology options:
+The floor \(T_{\text{min}}\) (10 Mbps) ensures that every POI is assigned a minimum viable level of demand, even where the surrounding population is very sparse or absent. No ceiling is applied: \(T\) is the throughput the POI requires. Each technology's maximum throughput is applied later, in the cost models, which cap the throughput used for costs and revenue and record whether the assigned technology meets the POI's demand.
 
-$$T_{\text{max}} = \max\left(T_{\text{fiber}},\ T_{\text{p2area}},\ T_{\text{p2p}},\ T_{\text{satellite}}\right)$$
-
-_Figure: Predicted throughput as a function of the number of concurrent users. Demand rises linearly with users but is held at a floor (20 Mbps) for sparse locations and capped at a ceiling (\(T_{\text{max}}\))._
+_Figure: Predicted throughput as a function of the number of concurrent users. Demand rises linearly with users but is held at a floor (10 Mbps) for sparse locations._
 
 ![demand-curve](images/demand-curve.png)
 
@@ -46,10 +44,6 @@ Population data is automatically retrieved by the model from [WorldPop](https://
 | `user_rate` | Share of the local population counted as users (1 = entire population) | 0.25 | No |
 | `simultaneous_users_rate` | Share of users expected to be online at the same time, used to convert the user base into peak concurrent users | 0.10 | No |
 | `overlap_allowed` | Whether buffers around POIs may overlap; if `False`, overlapping areas are assigned to a single POI to avoid double-counting | True | No |
-| `max_throughput_fiber` | Maximum achievable download speed via fibre (Mbps) | 15,000 | No |
-| `max_throughput_p2area` | Maximum achievable download speed via cellular (Mbps) | 900 | No |
-| `max_throughput_p2p` | Maximum achievable download speed via point-to-point microwave (Mbps) | 400 | No |
-| `max_throughput_sat` | Maximum achievable download speed via satellite (Mbps) | 400 | No |
 
 _Non-configurable parameters are hard-coded to the default values shown above._
 
@@ -125,7 +119,7 @@ The fibre cost function depends on the parameters below.
 | `reinv_period_fibre` | Hardware reinvestment period (years) | 10 | Yes |
 | `an_hw_maint_and_repl_fibre` | Annual hardware maintenance and replacement cost (fraction of initial CAPEX) | 0.05 | Yes |
 | `an_isp_fees_one_mbps_fibre` | Annual ISP retail fees (USD/Mbps/year) | 5.5 | Yes |
-| `max_throughput_fibre` | Maximum achievable download speed via fibre (Mbps). The throughput is capped at this value. | 15,000 | No |
+| `fiber_max_mbps` | Maximum achievable download speed via fibre (Mbps). The throughput is capped at this value. | 15,000 | Yes |
 | `interest_rate` | Discount rate used to compute present values | 0.02 | No |
 
 _Non-configurable parameters are hard-coded to the values shown above._
@@ -179,10 +173,10 @@ $$
 
 #### Revenue
 
-Annual revenue is the retail fee paid to the operator, which scales with throughput. Throughput is capped at `max_throughput_fibre`, since operators can only deliver download speeds up to a certain limit:
+Annual revenue is the retail fee paid to the operator, which scales with throughput. Throughput is capped at `fiber_max_mbps`, since operators can only deliver download speeds up to a certain limit:
 
 $$
-\text{Rev}_{\text{annual}} = \min\!\left(Q,\ \mathtt{max\_throughput\_fibre}\right) \cdot \mathtt{an\_isp\_fees\_one\_mbps\_fibre}
+\text{Rev}_{\text{annual}} = \min\!\left(Q,\ \mathtt{fiber\_max\_mbps}\right) \cdot \mathtt{an\_isp\_fees\_one\_mbps\_fibre}
 \qquad
 \text{Rev}_{\text{total}} = P \cdot \text{Rev}_{\text{annual}}
 $$
@@ -257,7 +251,7 @@ The cellular cost function depends on the parameters below.
 | `an_hw_maint_and_repl_p2area` | Annual hardware maintenance and replacement cost (fraction of initial CAPEX) | 0.12 | Yes |
 | `an_isp_fees_one_mbps_p2area` | Annual ISP retail fees (USD/Mbps/year) | 4.5 | Yes |
 | `reinv_period_p2area` | Hardware reinvestment period (years) | 5 | Yes |
-| `max_throughput_p2area` | Maximum achievable download speed via cellular (Mbps). The throughput is capped at this value. | 900 | No |
+| `p2area_max_mbps` | Maximum achievable download speed via cellular (Mbps). The throughput is capped at this value. | 900 | Yes |
 | `interest_rate` | Discount rate used to compute present values | 0.02 | No |
 
 _Non-configurable parameters are hard-coded to the default values shown above._
@@ -309,10 +303,10 @@ $$
 
 #### Revenue
 
-Annual revenue is the retail fee paid to the operator, which scales with throughput. Throughput is capped at `max_throughput_p2area`, since operators can only deliver download speeds up to a certain limit:
+Annual revenue is the retail fee paid to the operator, which scales with throughput. Throughput is capped at `p2area_max_mbps`, since operators can only deliver download speeds up to a certain limit:
 
 $$
-\text{Rev}_{\text{annual}} = \min\!\left(Q,\ \mathtt{max\_throughput\_p2area}\right) \cdot \mathtt{an\_isp\_fees\_one\_mbps\_p2area}
+\text{Rev}_{\text{annual}} = \min\!\left(Q,\ \mathtt{p2area\_max\_mbps}\right) \cdot \mathtt{an\_isp\_fees\_one\_mbps\_p2area}
 \qquad
 \text{Rev}_{\text{total}} = P \cdot \text{Rev}_{\text{annual}}
 $$
@@ -394,7 +388,7 @@ The point-to-point cost function depends on the parameters below. Beyond the har
 | `an_hw_maint_and_repl_p2p` | Annual hardware maintenance and replacement cost (fraction of hardware CAPEX) | 0.1 | Yes |
 | `an_isp_fees_one_mbps_p2p` | Annual ISP retail fees (USD/Mbps/year) | 5.5 | Yes |
 | `reinv_period_p2p` | Hardware reinvestment period (years) | 7 | Yes |
-| `max_throughput_p2p` | Maximum achievable download speed via point-to-point microwave (Mbps). The throughput is capped at this value. | 400 | No |
+| `p2p_max_mbps` | Maximum achievable download speed via point-to-point microwave (Mbps). The throughput is capped at this value. | 400 | Yes |
 | `interest_rate` | Discount rate used to compute present values | 0.02 | No |
 
 _Non-configurable parameters are hard-coded to the default values shown above._
@@ -468,10 +462,10 @@ $$
 
 #### Revenue
 
-Annual revenue is the retail fee paid to the operator, which scales with throughput. Throughput is capped at `max_throughput_p2p`, since operators can only deliver download speeds up to a certain limit:
+Annual revenue is the retail fee paid to the operator, which scales with throughput. Throughput is capped at `p2p_max_mbps`, since operators can only deliver download speeds up to a certain limit:
 
 $$
-\text{Rev}_{\text{annual}} = \min\!\left(Q,\ \mathtt{max\_throughput\_p2p}\right) \cdot \mathtt{an\_isp\_fees\_one\_mbps\_p2p}
+\text{Rev}_{\text{annual}} = \min\!\left(Q,\ \mathtt{p2p\_max\_mbps}\right) \cdot \mathtt{an\_isp\_fees\_one\_mbps\_p2p}
 \qquad
 \text{Rev}_{\text{total}} = P \cdot \text{Rev}_{\text{annual}}
 $$
@@ -530,7 +524,7 @@ The satellite cost function is summarised below.
 | `an_hw_maint_and_repl_sat` | Annual hardware maintenance and replacement cost (fraction of hardware CAPEX) | 0.1 | Yes |
 | `an_isp_fees_one_mbps_sat` | Annual ISP retail fees (USD/Mbps/year) | 6.4 | Yes |
 | `reinv_period_sat` | Hardware reinvestment period (years) | 5 | Yes |
-| `max_throughput_sat` | Maximum achievable download speed via satellite (Mbps). The throughput is capped at this value. | 400 | No |
+| `satellite_max_mbps` | Maximum achievable download speed via satellite (Mbps). The throughput is capped at this value. | 400 | Yes |
 | `interest_rate` | Discount rate used to compute present values | 0.02 | No |
 
 _Non-configurable parameters are hard-coded to the default values shown above._
@@ -582,10 +576,10 @@ $$
 
 #### Revenue
 
-Annual revenue is the retail fee paid to the operator, which scales with throughput. Throughput is capped at `max_throughput_sat`, since operators can only deliver download speeds up to a certain limit:
+Annual revenue is the retail fee paid to the operator, which scales with throughput. Throughput is capped at `satellite_max_mbps`, since operators can only deliver download speeds up to a certain limit:
 
 $$
-\text{Rev}_{\text{annual}} = \min\!\left(Q,\ \mathtt{max\_throughput\_sat}\right) \cdot \mathtt{an\_isp\_fees\_one\_mbps\_sat}
+\text{Rev}_{\text{annual}} = \min\!\left(Q,\ \mathtt{satellite\_max\_mbps}\right) \cdot \mathtt{an\_isp\_fees\_one\_mbps\_sat}
 \qquad
 \text{Rev}_{\text{total}} = P \cdot \text{Rev}_{\text{annual}}
 $$
