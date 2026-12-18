@@ -53,6 +53,22 @@ Population data is automatically retrieved by the model from [WorldPop](https://
 
 _Non-configurable parameters are hard-coded to the default values shown above._
 
+## Electrification
+
+The electrification analysis determines whether each point of interest (POI) has access to electricity. If the input data includes a value for `has_electricity`, that user-supplied value is used directly. Otherwise, electrification status is inferred from the global electrification map of Arderne et al. (2020), which predicts the medium-voltage grid from OpenStreetMap and night-time lights data, and from it identifies electrified settlements ("targets") and the likely low-voltage (LV) network at a resolution of approximately 250 m.
+
+The two layers are merged into a single map, and a POI is considered electrified if its location falls on a pixel marked as electrified in either layer. Where the map has no data, the POI is treated as not electrified.
+
+### Required data inputs
+
+- Points of interest (POI layer)
+
+Electrification data is automatically retrieved by the model from [Zenodo](https://zenodo.org/records/3628142).
+
+### Reference
+
+Arderne, C., Zorn, C., Nicolas, C. & Koks, E. E. (2020). Predictive mapping of the global power system using open data. _Scientific Data_, 7, 19. [doi:10.1038/s41597-019-0347-4](https://doi.org/10.1038/s41597-019-0347-4)
+
 # Models
 
 ## Fibre

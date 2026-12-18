@@ -49,7 +49,7 @@ Where a non-essential value is missing, the platform fills it using a documented
 | Field | Rule |
 |-------|------|
 | `is_connected`, `connectivity_type` | If **both** are absent, connectivity is inferred by spatially joining each point against [Ookla Open Data](https://www.ookla.com/ookla-for-good/open-data) performance tiles. A point intersecting a fixed tile is classified as fixed, then as `fiber` or `adsl` depending on whether the measured average download speed reaches **100 Mbps**. A point intersecting only a mobile tile is classified as `mobile`, and a point intersecting neither as not connected. The test is all-or-nothing: if either column contains **any** data, the inference is skipped for the whole dataset and the remaining nulls are left as they are. |
-| `has_electricity` | Assumed `False` if not supplied. |
+| `has_electricity` | If not supplied, inferred from the global electrification map of Arderne et al. (2020): a point is considered electrified if it falls on a pixel marked as electrified, and not electrified otherwise (including where the map has no data). See the [electrification analysis](models.md#electrification). |
 | `number_of_users` | Estimated from population data in the demand analysis. |
 | `total_mbps` | Estimated from the number of users and the assumed bandwidth demand per user. |
 
