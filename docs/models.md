@@ -65,6 +65,8 @@ Arderne, C., Zorn, C., Nicolas, C. & Koks, E. E. (2020). Predictive mapping of t
 
 # Models
 
+In the parameter tables below, parameters marked **Yes (advanced)** are only shown in CPP when **Advanced parameters** is switched on in your account settings. When it is switched off, they keep their default values.
+
 ## Fibre
 
 The fibre path model identifies the shortest paths for connecting unconnected points of interest (POIs) to the existing optical fibre network using the road network. By minimizing the total length of fibre required, this model reduces overall deployment costs while efficiently extending connectivity.
@@ -75,7 +77,7 @@ _Figure: Graph initialization and fibre path algorithm (school connectivity exam
 
 ![graph-initialization](images/graph-initialization.png)
 
-At each step of the algorithm, new connections are made between connected and unconnected points as long as the length of the new connection is below a specified threshold. For example, it can be specified that no single fibre connection should be longer than 5 kilometres.
+At each step of the algorithm, new connections are made between connected and unconnected points as long as the length of the new connection is below a specified threshold. For example, it can be specified that no single fibre connection should be longer than 5 kilometres. A second threshold limits the total fibre length, accumulated over consecutive connections, between a POI and the fibre node that serves it.
 
 This approach enables economies of scale: POIs can act as relay points for neighbouring POIs, enabling connectivity without each one needing to connect directly to a transmission node. This approach optimises resource usage and simplifies network expansion.
 
@@ -87,7 +89,7 @@ _Figure: Output of fibre path algorithm_
 
 ### Feasibility
 
-Fibre is considered a feasible technology for a POI if the algorithm is able to connect that POI to the fibre network, given the algorithm constraints - particularly the maximum length of fibre allowed per connection. In practice, fibre will not be feasible for POIs that are very far away from transmission nodes or are unreachable by road.
+Fibre is considered a feasible technology for a POI if the algorithm is able to connect that POI to the fibre network, given the algorithm constraints - particularly the maximum length of fibre allowed per connection and in total from the fibre node. In practice, fibre will not be feasible for POIs that are very far away from transmission nodes or are unreachable by road.
 
 ### Required data inputs
 
@@ -101,6 +103,7 @@ The data on the road network is automatically fetched by the model from OpenStre
 | Parameter | Description | Default | Configurable in CPP |
 |---|---|---|---|
 | `max_connection_distance` | Maximum allowable distance for a single connection (metres) | 50,000 | Yes |
+| `max_passive_extension` | Maximum total fibre length, accumulated over consecutive connections, between a POI and the fibre node that serves it (metres) | 50,000 | Yes (advanced) |
 | `network_type` | Type of road network to consider | `all_public` | No |
 | `distance_metric` | Metric used to compute distances in the network | `length` | No |
 | `n_clusters` | Number of geographical clusters used for analysis (1 = no clustering) | 1 cluster per 10,000 km<sup>2</sup> | No |
@@ -215,13 +218,17 @@ The net present value is the difference between the present value of revenues an
 
 ## Cellular
 
-The cellular model relies on cellular coverage analysis. If mobile coverage contours are provided, such as in the Figure below, then the coverage status is determined by overlaying the POIs over this layer.
+The cellular model relies on cellular coverage analysis. The way coverage is assessed is controlled by the model parameter `coverage_method`, which offers three options:
+
+- **Coverage map** (default): the coverage status is determined by overlaying the POIs over mobile coverage contours, such as in the Figure below.
+- **Buffers around cell sites**: each cell site is assumed to provide coverage within a fixed radius, `coverage_distance`.
+- **Coverage model**: a downlink and uplink link budget is computed between each POI and the surrounding cell sites, with path loss predicted using Recommendation [ITU-R P.1812](https://www.itu.int/rec/R-REC-P.1812). A POI is covered if at least one cell site sector satisfies both links.
 
 _Figure: Mobile coverage contours_
 
 ![4g-coverage-small](images/CPP-COVERAGE-MODELS.png)
 
-If no mobile coverage contours are provided, then the locations of cell sites have to be provided and mobile coverage is determined by the distance from a cell site. Each site is assumed to provide coverage within a specified maximum radius, which is controlled by the model parameter `coverage_distance`.
+If the coverage map method is selected but no coverage map is available for the country, the analysis falls back to buffers around cell sites.
 
 ### Feasibility
 
@@ -230,16 +237,34 @@ Cellular is considered a feasible technology for a POI if it is within the cellu
 ### Required data inputs
 
 - Points of interest
-- Mobile coverage contours or Cell Sites
+- Mobile coverage contours (coverage map method) or Cell sites (buffers and coverage model methods)
 
 ### Model parameters
 
 | Parameter | Description | Default | Configurable in CPP |
 |---|---|---|---|
+| `coverage_method` | How mobile coverage is assessed: `coverage_map` (coverage map), `buffers` (buffers around cell sites) or `p1812` (coverage model) | `coverage_map` | Yes |
+| `run_coverage` | Whether to calculate coverage (`True`) or use the mobile coverage columns of the POI dataset, e.g. `4g_mobile_coverage` (`False`). Coverage is calculated anyway if the dataset has no such columns | `True` | Yes (advanced) |
 | `coverage_distance` | Distance around cell sites used to approximate coverage when no map is available (metres) | 5,000 | No |
 | `coverage_type` | Default network type for coverage buffers when no map is available | `4G` | No |
 
 _Non-configurable parameters are hard-coded to the default values shown above._
+
+The parameters below only apply, and are only shown in CPP, when `coverage_method` is set to `p1812` (coverage model).
+
+| Parameter | Description | Default | Configurable in CPP |
+|---|---|---|---|
+| `p1812_radius_km` | Search radius for serving cell site sectors around each POI (km) | 10 | Yes |
+| `p1812_terminal_height_m` | Antenna height of the terminal above ground at the POI (metres) | 1.5 | Yes |
+| `p1812_terrain` | Terrain data used: `srtm` (path profiles and ground heights from SRTM 30 m elevation data) or `flat` (terrain is ignored; faster, but optimistic in hilly areas) | `srtm` | Yes |
+| `p1812_population_azimuths` | Whether cell sites without azimuth data get three sectors pointed towards the surrounding population, instead of the default 0/120/240 degrees | `False` | Yes |
+| `p1812_population_radius_km` | Radius around each cell site in which the population is counted to orient the sectors, when `p1812_population_azimuths` is `True` (km) | 5 | Yes (advanced) |
+| `p1812_terminal_tx_power_dbm` | Transmit power of the terminal, for the uplink (dBm) | 23 | Yes (advanced) |
+| `p1812_terminal_rx_sensitivity_dbm` | Receiver sensitivity of the terminal, for the downlink (dBm) | -100 | Yes (advanced) |
+| `p1812_tower_rx_sensitivity_dbm` | Receiver sensitivity of the cell site, for the uplink (dBm) | -110 | Yes (advanced) |
+| `p1812_misc_losses_db` | Miscellaneous losses applied to both links (dB) | 2 | Yes (advanced) |
+| `p1812_time_percent` | Percentage of time for which the predicted path loss is not exceeded (1–50%) | 50 | Yes (advanced) |
+| `p1812_location_percent` | Percentage of locations for which the predicted path loss is not exceeded (1–99%) | 95 | Yes (advanced) |
 
 ### Cellular cost function
 
@@ -345,7 +370,7 @@ The net present value is the difference between the present value of revenues an
 
 ## Point-to-Point
 
-The point-to-point model evaluates the feasibility of establishing radio links between points of interest (POIs) and cell sites using visibility analysis. This involves assessing whether the line of sight between a POI and a cell site is obstructed, ensuring that only feasible links are considered for deployment. The analysis uses open topography data from the [Shuttle Radar Topography Mission](https://www.earthdata.nasa.gov/data/instruments/srtm) (SRTM), which provides 30-meter resolution elevation data. The maximum visibility limit is set at 30 kilometres, meaning that cell sites beyond this distance are not considered visible or feasible for point-to-point connectivity.
+The point-to-point model evaluates the feasibility of establishing radio links between points of interest (POIs) and cell sites using visibility analysis. This involves assessing whether the line of sight between a POI and a cell site is obstructed, ensuring that only feasible links are considered for deployment. The analysis uses open topography data from the [Shuttle Radar Topography Mission](https://www.earthdata.nasa.gov/data/instruments/srtm) (SRTM), which provides 30-meter resolution elevation data. The maximum visibility limit is set by the `search_radius` parameter (35 kilometres by default), meaning that cell sites beyond this distance are not considered visible or feasible for point-to-point connectivity. Optionally, the analysis can also require a minimum clearance of the first Fresnel zone, the area around the line of sight that should be kept free of obstacles.
 
 _Figure: Visible cell site_
 
@@ -368,8 +393,11 @@ Point-to-point microwave is considered a feasible technology for a POI if at lea
 
 | Parameter | Description | Default | Configurable in CPP |
 |---|---|---|---|
-| `search_radius` | Search radius for nearby cell sites (km) | 30 | No |
-| `poi_antenna_height` | Height of the POI antenna (metres) | 75th percentile of the country's building height distribution, from [GlobalBuildingAtlas](https://essd.copernicus.org/articles/17/6647/2025/); 5 metres if not available | No |
+| `search_radius` | Search radius for nearby cell sites (km, maximum 35) | 35 | Yes (advanced) |
+| `poi_antenna_height_p2p` | Height of the POI antenna (metres). A value of 0 uses the country default | 0, i.e. the 75th percentile of the country's building height distribution, from [GlobalBuildingAtlas](https://essd.copernicus.org/articles/17/6647/2025/); 5 metres if not available | Yes (advanced) |
+| `fresnel_enabled_p2p` | Whether a visible link must also meet the first Fresnel zone clearance. If `False`, only the line of sight is assessed (faster) | `False` | Yes (advanced) |
+| `frequency_ghz_p2p` | Link frequency used to size the first Fresnel zone, when `fresnel_enabled_p2p` is `True` (GHz) | 5.8 | Yes (advanced) |
+| `fresnel_clearance_pct_p2p` | Minimum clearance of the first Fresnel zone for a cell site to count as visible, when `fresnel_enabled_p2p` is `True` (% of the zone's radius; 0 = line of sight only) | 60 | Yes (advanced) |
 | `num_visible` | Number of visible cell sites to consider | 1 | No |
 | `allowed_radio_types` | Allowed radio types for cell sites | `['2G','3G','4G','5G']` | No |
 
