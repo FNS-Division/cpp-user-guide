@@ -307,12 +307,14 @@ where \(\gamma_{i,\,tech}\) is the annual cost of serving POI \(i\) with technol
 
 ## Scenario 5: Assign technologies by ranking
 
+_This scenario is called **Ranking** in CPP._
+
 ### Scenario parameters
 
 | Description | Example value |
 |------------|---------------|
 | Budget (USD) | _(none by default; optional)_ |
-| Technology preference order | fibre > cellular > p2p > satellite |
+| Technology ranking | fibre > cellular > p2p > satellite |
 | Project planning period (years) | 10 |
 | Demand per user (Mbps) | 2 |
 
@@ -322,7 +324,7 @@ This scenario takes the perspective of a planner who has already decided which t
 
 The typical use is a national strategy that favours connecting POIs with fibre wherever it is feasible, falling back to cellular, then point-to-point, and using satellite only where nothing else will reach. Unlike the preceding scenarios, the outcome is driven by policy preference rather than by financial optimisation.
 
-Preferences are expressed as a **ranking** over the technologies in use, where rank 1 is the most preferred. The ranking must cover every technology included in the analysis exactly once, using consecutive whole numbers starting at 1. If no ranking is supplied, the default order is fibre > cellular > p2p > satellite.
+Preferences are expressed as a **ranking** over the technologies in use, where rank 1 is the most preferred. In CPP, the ranking is set with the _Technology ranking_ parameter, by dragging the technologies into the preferred order. The default order is fibre > cellular > p2p > satellite. Technologies that are not included in the analysis are ignored, and the remaining ones keep their relative order.
 
 ### Primary objective
 
@@ -338,7 +340,7 @@ $$
 f_{\text{primary}} = \sum_{i}\sum_{tech} s_{tech} \, X_{i,\,tech}
 $$
 
-Note that \(s_{tech}\) depends only on the technology, not on the POI. Costs and revenues do not appear in the objective at all: they enter the scenario only through the budget constraint, when one is set. The practical consequence is that **without a budget the model assigns every POI its highest-ranked feasible technology**. The optimisation becomes substantive once a budget is introduced, as the model must then decide where to spend on preferred-but-costly technologies and where to accept a lower-ranked alternative.
+Note that \(s_{tech}\) depends only on the technology, not on the POI. Costs and revenues do not appear in the objective at all: they enter the scenario only through the budget constraint, when one is set. The practical consequence is that **without a budget the model generally assigns every POI its highest-ranked feasible technology**. A lower-ranked technology may still be chosen when it can meet the POI's throughput requirement and the preferred one cannot, because of the secondary [capacity objective](#objective-function). The optimisation becomes substantive once a budget is introduced, as the model must then decide where to spend on preferred-but-costly technologies and where to accept a lower-ranked alternative.
 
 ### Constraints
 

@@ -112,3 +112,18 @@ n addition to the columns below, any columns present in the original Point of In
 | | `antenna_los_distance` | Straight-line distance between POI and cell site antenna in meters (3D) |
 | | `azimuth_angle` | Directional bearing angle in degrees from POI to cell site |
 | | `geometry` | LineString geometry representing the line-of-sight path between POI and cell site |
+
+# Area coverage map results
+
+These files are only produced when the cellular model is run with the coverage model method and the [area coverage map](models.md#area-coverage-map) is enabled. There is one GeoTIFF file per mobile generation present in the cell sites dataset, named `coverage_map_2g.tif`, `coverage_map_3g.tif`, `coverage_map_4g.tif` and `coverage_map_5g.tif`. The coordinate reference system is EPSG:4326.
+
+## Output File Metadata
+
+Each file contains the bands below. Pixels with no cell site sector within the search radius have the no-data value -9999.
+
+| Analysis Source | Band | Indicator | Description |
+|----------------|------|-----------|-------------|
+| **Coverage** | 1 | `margin_db` | Best link margin in dB from any sector in range (worse of downlink and uplink) |
+| | 2 | `rsrp_dbm` | Strongest downlink power in dBm from any sector in range |
+| | 3 | `covered` | 1 if the best link margin is at least 0 dB, 0 otherwise |
+| | 4 | `serving_sector` | Index of the sector providing the best link margin. The sector identifiers and radio types are listed, in index order, in the file's `SERVING_CELL_IDS` and `SERVING_RADIO_TYPES` metadata tags |

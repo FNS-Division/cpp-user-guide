@@ -265,6 +265,23 @@ The parameters below only apply, and are only shown in CPP, when `coverage_metho
 | `p1812_misc_losses_db` | Miscellaneous losses applied to both links (dB) | 2 | Yes (advanced) |
 | `p1812_time_percent` | Percentage of time for which the predicted path loss is not exceeded (1–50%) | 50 | Yes (advanced) |
 | `p1812_location_percent` | Percentage of locations for which the predicted path loss is not exceeded (1–99%) | 95 | Yes (advanced) |
+| `p1812_coverage_map` | Whether to also compute an area coverage map around the cell sites (see [Area coverage map](#area-coverage-map)) | `False` | Yes |
+| `p1812_map_resolution_m` | Cell size of the area coverage map, when `p1812_coverage_map` is `True` (100–5,000 metres). Increased automatically for large areas | 500 | Yes (advanced) |
+
+### Area coverage map
+
+By default, the coverage model only assesses coverage at the POIs. When `p1812_coverage_map` (_Area coverage map_ in CPP) is set to `True`, it also predicts coverage over the whole area around the cell sites, using the same link budget and settings. This output is separate from the _Coverage map_ option of `coverage_method`, which relies on existing mobile coverage contours.
+
+The area is divided into a regular grid, covering all cell sites plus the search radius `p1812_radius_km` on every side. Each grid cell is evaluated at its centre, as if a terminal were located there. One map is produced for each mobile generation (2G, 3G, 4G, 5G) present in the cell sites dataset; cell sites with an unknown radio type are left out. In the project's map view, each map can be coloured by:
+
+- **Margin**: the best link margin (dB) from any sector in range, taking the worse of downlink and uplink. A grid cell is covered if the margin is at least 0 dB.
+- **RSRP**: the strongest downlink power (dBm) received from any sector in range.
+
+Locations with no cell site sector within the search radius are left blank.
+
+The grid is limited to 200,000 cells per map. If the chosen resolution would exceed this, larger grid cells are used instead. A finer resolution increases the running time of the analysis.
+
+The area coverage map is for information only: it does not affect the feasibility of cellular or the technology assigned to each POI. The maps can be downloaded as GeoTIFF files (see [Model Outputs](outputs.md#area-coverage-map-results)).
 
 ### Cellular cost function
 
